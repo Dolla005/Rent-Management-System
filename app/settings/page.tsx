@@ -25,7 +25,11 @@ export default function SettingsPage() {
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
 
   useEffect(() => { fetch("/api/late-fee-rule").then(r => r.json()).then(d => { if (d) setRule({ type: d.type, amount: String(d.amount), gracePeriodDays: String(d.gracePeriodDays) }); }); }, []);
-  useEffect(() => { fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d)); }, []);
+  useEffect(() => {
+    fetch("/api/payment-config").then(r => {
+      if (r.ok) return r.json().then(d => setPaymentConfig(d));
+    });
+  }, []);
 
   async function saveFeeRule(e: React.FormEvent) {
     e.preventDefault(); setLoading(true);

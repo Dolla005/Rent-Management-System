@@ -64,7 +64,7 @@ This uploads your **source code** and Vercel builds remotely. Do **not** use `--
 | `MPESA_CONSUMER_SECRET` | Daraja API |
 | `MPESA_SHORTCODE` | Pay Bill / Till |
 | `MPESA_PASSKEY` | Daraja API |
-| `MPESA_CALLBACK_URL` | `https://your-app.vercel.app/api/mpesa/callback` |
+| `MPESA_CALLBACK_URL` | Optional if `NEXTAUTH_URL` is set. Else: `https://your-app.vercel.app/api/mpesa/callback` |
 | `MPESA_ENV` | `sandbox` or `production` |
 | `PESAPAL_ENV` | `production` |
 | `PESAPAL_CONSUMER_KEY` | Pesapal dashboard |

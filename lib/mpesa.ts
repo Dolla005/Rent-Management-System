@@ -60,7 +60,9 @@ export async function initiateStkPush({
   const timestamp = getMpesaTimestamp();
   const password = getMpesaPassword(timestamp);
   const shortcode = process.env.MPESA_SHORTCODE!;
-  const callbackUrl = process.env.MPESA_CALLBACK_URL!;
+  const callbackUrl = process.env.MPESA_CALLBACK_URL?.trim()
+    || (process.env.NEXTAUTH_URL?.trim() ? `${process.env.NEXTAUTH_URL.replace(/\/$/, "")}/api/mpesa/callback` : "");
+  if (!callbackUrl) throw new Error("MPESA_CALLBACK_URL or NEXTAUTH_URL required for STK Push");
 
   // Normalize phone: strip leading 0 or + and ensure it starts with 254
   const normalizedPhone = normalizePhone(phone);
