@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ensureCurrentMonthPayments } from "@/lib/ensure-payments";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string })?.id;
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  await ensureCurrentMonthPayments(userId);
 
   const now = new Date();
   const currentMonth = (now.getMonth() + 1).toString();

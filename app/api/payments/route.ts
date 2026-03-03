@@ -3,11 +3,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateReceiptNumber } from "@/lib/utils";
+import { ensureCurrentMonthPayments } from "@/lib/ensure-payments";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string })?.id;
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  await ensureCurrentMonthPayments(userId);
+
   const { searchParams } = new URL(req.url);
   const tenantId = searchParams.get("tenantId");
   const status = searchParams.get("status");

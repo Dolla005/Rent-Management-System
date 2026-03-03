@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ensureCurrentMonthPayments } from "@/lib/ensure-payments";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string })?.id;
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
+  await ensureCurrentMonthPayments(userId);
   const tenant = await prisma.tenant.findFirst({ where: { id, landlordId: userId }, include: { property: true, payments: { orderBy: { dueDate: "desc" } } } });
   if (!tenant) return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   return NextResponse.json(tenant);
