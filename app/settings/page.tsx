@@ -23,6 +23,8 @@ export default function SettingsPage() {
   const [c2bMsg, setC2bMsg] = useState("");
   const [pesapalMsg, setPesapalMsg] = useState("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
+  const [c2bLoading, setC2bLoading] = useState(false);
+  const [pesapalLoading, setPesapalLoading] = useState(false);
 
   useEffect(() => { fetch("/api/late-fee-rule").then(r => r.json()).then(d => { if (d) setRule({ type: d.type, amount: String(d.amount), gracePeriodDays: String(d.gracePeriodDays) }); }); }, []);
   useEffect(() => {
@@ -38,13 +40,17 @@ export default function SettingsPage() {
   }
 
   async function registerMpesaC2b() {
-    setC2bMsg(""); const r = await fetch("/api/mpesa/register-c2b", { method: "POST" }); const d = await r.json();
-    setC2bMsg(r.ok ? "C2B URLs registered. Tenants can now pay via Pay Bill and payments auto-record." : d.error || "Failed");
+    setC2bMsg(""); setC2bLoading(true);
+    const r = await fetch("/api/mpesa/register-c2b", { method: "POST" }); const d = await r.json();
+    setC2bLoading(false);
+    setC2bMsg(r.ok ? "C2B URLs registered. Tenants can now pay via Pay Bill and payments auto-record." : (d.error || "Failed") + (d.hint ? ` — ${d.hint}` : ""));
     fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d));
   }
   async function registerPesapalIpn() {
-    setPesapalMsg(""); const r = await fetch("/api/pesapal/register-ipn", { method: "POST" }); const d = await r.json();
-    setPesapalMsg(r.ok ? (d.message || "IPN registered. Add PESAPAL_IPN_ID to your env vars and redeploy.") : d.error || "Failed");
+    setPesapalMsg(""); setPesapalLoading(true);
+    const r = await fetch("/api/pesapal/register-ipn", { method: "POST" }); const d = await r.json();
+    setPesapalLoading(false);
+    setPesapalMsg(r.ok ? (d.message || "IPN registered. Add PESAPAL_IPN_ID to your env vars and redeploy.") : (d.error || "Failed") + (d.hint ? ` — ${d.hint}` : ""));
     fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d));
   }
 
@@ -88,7 +94,19 @@ export default function SettingsPage() {
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6">
           <h2 className="font-semibold text-slate-900 mb-1">Payment Integrations</h2>
-          <p className="text-sm text-slate-500 mb-5">Setup auto-recording for M-Pesa Pay Bill and Pesapal (M-Pesa, card, bank). See <code className="text-xs bg-slate-100 px-1 rounded">PAYMENT_SETUP.md</code> for full guide.</p>
+          <p className="text-sm text-slate-500 mb-4">Setup auto-recording for M-Pesa Pay Bill and Pesapal (M-Pesa, card, bank).</p>
+          {(!paymentConfig?.mpesaConfigured || !paymentConfig?.pesapalConfigured) && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-5">
+              <p className="text-sm font-medium text-amber-900 mb-2">How to enable automatic payment recording</p>
+              <ol className="text-xs text-amber-800 space-y-1 list-decimal list-inside">
+                <li>Get API keys from <a href="https://developer.safaricom.co.ke" target="_blank" rel="noopener noreferrer" className="underline">developer.safaricom.co.ke</a> (M-Pesa) or <a href="https://www.pesapal.com" target="_blank" rel="noopener noreferrer" className="underline">pesapal.com</a> (Pesapal)</li>
+                <li>Go to <strong>Vercel → your project → Settings → Environment Variables</strong></li>
+                <li>Add the variables (see VERCEL_ENV_CHECKLIST.md). For M-Pesa: MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, MPESA_SHORTCODE, MPESA_PASSKEY, NEXTAUTH_URL</li>
+                <li><strong>Redeploy</strong> from the Deployments tab</li>
+                <li>Return here and click the button below to register</li>
+              </ol>
+            </div>
+          )}
           <div className="space-y-4">
             <div className="border border-slate-200 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
@@ -107,7 +125,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-slate-500 mb-2">Register callback URLs once. Tenants pay via Pay Bill using <strong>tenant ID</strong> as account ref.</p>
               )}
               {paymentConfig?.mpesaShortcode && <p className="text-xs text-slate-600 mb-2">Pay Bill: <code className="bg-slate-100 px-1 rounded">{paymentConfig.mpesaShortcode}</code></p>}
-              <button onClick={registerMpesaC2b} disabled={!paymentConfig?.mpesaConfigured} className="text-sm bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded">Register C2B URLs</button>
+              <button onClick={registerMpesaC2b} disabled={c2bLoading} className="text-sm bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-3 py-1.5 rounded">{c2bLoading ? "Registering…" : "Register C2B URLs"}</button>
               {c2bMsg && <p className="text-xs mt-2 text-slate-600">{c2bMsg}</p>}
             </div>
             <div className="border border-slate-200 rounded-lg p-4">
@@ -124,7 +142,7 @@ export default function SettingsPage() {
                 )}
               </div>
               <p className="text-xs text-slate-500 mb-2">1) Add PESAPAL_CONSUMER_KEY & PESAPAL_CONSUMER_SECRET. 2) Register IPN below. 3) Add PESAPAL_IPN_ID and redeploy.</p>
-              <button onClick={registerPesapalIpn} disabled={!paymentConfig?.pesapalHasKeys} className="text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded">Register IPN URL</button>
+              <button onClick={registerPesapalIpn} disabled={pesapalLoading} className="text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-3 py-1.5 rounded">{pesapalLoading ? "Registering…" : "Register IPN URL"}</button>
               {pesapalMsg && <p className="text-xs mt-2 text-slate-600">{pesapalMsg}</p>}
             </div>
           </div>
