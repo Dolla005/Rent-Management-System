@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RentMan - Rent Collection Platform",
+  title: "Egents - Rent Collection Platform",
   description: "Manage your rental properties, tenants, and payments with ease.",
 };
 

@@ -110,7 +110,7 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$Providers$2e$t
 ;
 ;
 const metadata = {
-    title: "RentMan - Rent Collection Platform",
+    title: "Egents - Rent Collection Platform",
     description: "Manage your rental properties, tenants, and payments with ease."
 };
 function RootLayout({ children }) {

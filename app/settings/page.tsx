@@ -3,7 +3,16 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Settings, Save, Smartphone, Banknote } from "lucide-react";
+import { Settings, Save, Smartphone, Banknote, CheckCircle2, XCircle } from "lucide-react";
+
+type PaymentConfig = {
+  mpesaShortcode: string | null;
+  mpesaConfigured: boolean;
+  mpesaMissing: string[];
+  pesapalConfigured: boolean;
+  pesapalHasKeys: boolean;
+  pesapalNeedsIpnId: boolean;
+};
 
 export default function SettingsPage() {
   const sessionResult = useSession();
@@ -13,8 +22,10 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(false);
   const [c2bMsg, setC2bMsg] = useState("");
   const [pesapalMsg, setPesapalMsg] = useState("");
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
 
   useEffect(() => { fetch("/api/late-fee-rule").then(r => r.json()).then(d => { if (d) setRule({ type: d.type, amount: String(d.amount), gracePeriodDays: String(d.gracePeriodDays) }); }); }, []);
+  useEffect(() => { fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d)); }, []);
 
   async function saveFeeRule(e: React.FormEvent) {
     e.preventDefault(); setLoading(true);
@@ -25,10 +36,12 @@ export default function SettingsPage() {
   async function registerMpesaC2b() {
     setC2bMsg(""); const r = await fetch("/api/mpesa/register-c2b", { method: "POST" }); const d = await r.json();
     setC2bMsg(r.ok ? "C2B URLs registered. Tenants can now pay via Pay Bill and payments auto-record." : d.error || "Failed");
+    fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d));
   }
   async function registerPesapalIpn() {
     setPesapalMsg(""); const r = await fetch("/api/pesapal/register-ipn", { method: "POST" }); const d = await r.json();
-    setPesapalMsg(r.ok ? (d.message || "IPN registered. Add PESAPAL_IPN_ID to .env and restart.") : d.error || "Failed");
+    setPesapalMsg(r.ok ? (d.message || "IPN registered. Add PESAPAL_IPN_ID to your env vars and redeploy.") : d.error || "Failed");
+    fetch("/api/payment-config").then(r => r.json()).then(d => setPaymentConfig(d));
   }
 
   return (
@@ -71,18 +84,43 @@ export default function SettingsPage() {
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6">
           <h2 className="font-semibold text-slate-900 mb-1">Payment Integrations</h2>
-          <p className="text-sm text-slate-500 mb-5">Setup auto-recording for M-Pesa Pay Bill and Pesapal (M-Pesa, card, bank).</p>
+          <p className="text-sm text-slate-500 mb-5">Setup auto-recording for M-Pesa Pay Bill and Pesapal (M-Pesa, card, bank). See <code className="text-xs bg-slate-100 px-1 rounded">PAYMENT_SETUP.md</code> for full guide.</p>
           <div className="space-y-4">
             <div className="border border-slate-200 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-2"><Smartphone className="w-4 h-4 text-green-600" /><span className="font-medium text-slate-900">M-Pesa Pay Bill</span></div>
-              <p className="text-xs text-slate-500 mb-2">Register callback URLs once. When tenants pay via Pay Bill, payment is auto-recorded.</p>
-              <button onClick={registerMpesaC2b} className="text-sm bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded">Register C2B URLs</button>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2"><Smartphone className="w-4 h-4 text-green-600" /><span className="font-medium text-slate-900">M-Pesa Pay Bill</span></div>
+                {paymentConfig && (
+                  paymentConfig.mpesaConfigured ? (
+                    <span className="flex items-center gap-1 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded"><CheckCircle2 className="w-3.5 h-3.5" /> Configured</span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded"><XCircle className="w-3.5 h-3.5" /> Add env vars</span>
+                  )
+                )}
+              </div>
+              {paymentConfig?.mpesaMissing?.length ? (
+                <p className="text-xs text-slate-500 mb-2">Missing: {paymentConfig.mpesaMissing.join(", ")}. Add to .env and Vercel env vars.</p>
+              ) : (
+                <p className="text-xs text-slate-500 mb-2">Register callback URLs once. Tenants pay via Pay Bill using <strong>tenant ID</strong> as account ref.</p>
+              )}
+              {paymentConfig?.mpesaShortcode && <p className="text-xs text-slate-600 mb-2">Pay Bill: <code className="bg-slate-100 px-1 rounded">{paymentConfig.mpesaShortcode}</code></p>}
+              <button onClick={registerMpesaC2b} disabled={!paymentConfig?.mpesaConfigured} className="text-sm bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded">Register C2B URLs</button>
               {c2bMsg && <p className="text-xs mt-2 text-slate-600">{c2bMsg}</p>}
             </div>
             <div className="border border-slate-200 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-2"><Banknote className="w-4 h-4 text-blue-600" /><span className="font-medium text-slate-900">Pesapal</span></div>
-              <p className="text-xs text-slate-500 mb-2">Register IPN URL once, then add PESAPAL_IPN_ID to .env.</p>
-              <button onClick={registerPesapalIpn} className="text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded">Register IPN URL</button>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2"><Banknote className="w-4 h-4 text-blue-600" /><span className="font-medium text-slate-900">Pesapal</span></div>
+                {paymentConfig && (
+                  paymentConfig.pesapalConfigured ? (
+                    <span className="flex items-center gap-1 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded"><CheckCircle2 className="w-3.5 h-3.5" /> Configured</span>
+                  ) : paymentConfig.pesapalNeedsIpnId ? (
+                    <span className="flex items-center gap-1 text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Register IPN → add ID</span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded"><XCircle className="w-3.5 h-3.5" /> Add credentials</span>
+                  )
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mb-2">1) Add PESAPAL_CONSUMER_KEY & PESAPAL_CONSUMER_SECRET. 2) Register IPN below. 3) Add PESAPAL_IPN_ID and redeploy.</p>
+              <button onClick={registerPesapalIpn} disabled={!paymentConfig?.pesapalHasKeys} className="text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded">Register IPN URL</button>
               {pesapalMsg && <p className="text-xs mt-2 text-slate-600">{pesapalMsg}</p>}
             </div>
           </div>

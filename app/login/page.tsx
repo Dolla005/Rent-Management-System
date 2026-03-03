@@ -25,7 +25,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600 mb-4"><Building2 className="w-6 h-6 text-white" /></div>
           <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-          <p className="text-slate-500 mt-1">Sign in to your RentMan account</p>
+          <p className="text-slate-500 mt-1">Sign in to your Egents account</p>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-6">{error}</div>}

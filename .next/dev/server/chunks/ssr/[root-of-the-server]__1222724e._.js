@@ -335,7 +335,7 @@ function Home() {
                 children: [
                     "© ",
                     new Date().getFullYear(),
-                    " RentMan. All rights reserved."
+                    " Egents. All rights reserved."
                 ]
             }, void 0, true, {
                 fileName: "[project]/app/page.tsx",

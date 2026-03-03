@@ -4,6 +4,23 @@ Uses **PostgreSQL** via Neon or Vercel Postgres — both are free, work perfectl
 
 ---
 
+## Deploy methods (choose one)
+
+### 1. Git push (recommended)
+
+Connect your repo to Vercel; every push to `main` auto-deploys. Vercel builds on its servers — no local build needed.
+
+### 2. Vercel CLI
+
+```bash
+vercel          # preview deploy
+vercel --prod   # production
+```
+
+This uploads your **source code** and Vercel builds remotely. Do **not** use `--prebuilt` — that requires a local `vercel build`, which can fail on Windows.
+
+---
+
 ## Option A: Vercel Postgres (easiest)
 
 1. Deploy your project to Vercel (import from GitHub)
@@ -36,23 +53,23 @@ Uses **PostgreSQL** via Neon or Vercel Postgres — both are free, work perfectl
    npx prisma db push
    ```
 3. **Push to GitHub** and import in Vercel
-4. Add all environment variables:
+4. Add all environment variables (see `PAYMENT_SETUP.md` for payment integration):
 
 | Variable | Value |
 |----------|-------|
 | `DATABASE_URL` | Your Postgres connection string |
 | `NEXTAUTH_SECRET` | [Generate one](https://generate-secret.vercel.app/32) |
 | `NEXTAUTH_URL` | `https://your-app.vercel.app` (after first deploy) |
-| `MPESA_CONSUMER_KEY` | Your key |
-| `MPESA_CONSUMER_SECRET` | Your secret |
-| `MPESA_SHORTCODE` | Your paybill |
-| `MPESA_PASSKEY` | Your passkey |
+| `MPESA_CONSUMER_KEY` | Daraja API |
+| `MPESA_CONSUMER_SECRET` | Daraja API |
+| `MPESA_SHORTCODE` | Pay Bill / Till |
+| `MPESA_PASSKEY` | Daraja API |
 | `MPESA_CALLBACK_URL` | `https://your-app.vercel.app/api/mpesa/callback` |
 | `MPESA_ENV` | `sandbox` or `production` |
 | `PESAPAL_ENV` | `production` |
-| `PESAPAL_CONSUMER_KEY` | Your key |
-| `PESAPAL_CONSUMER_SECRET` | Your secret |
-| `PESAPAL_IPN_ID` | Your IPN ID |
+| `PESAPAL_CONSUMER_KEY` | Pesapal dashboard |
+| `PESAPAL_CONSUMER_SECRET` | Pesapal dashboard |
+| `PESAPAL_IPN_ID` | After registering IPN in Settings |
 
 5. **Deploy** → Set `NEXTAUTH_URL` → **Redeploy**
 6. Visit `/register` to create your account

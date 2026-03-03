@@ -68,7 +68,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="text-center pb-8 text-slate-600 text-sm">© {new Date().getFullYear()} RentMan. All rights reserved.</footer>
+      <footer className="text-center pb-8 text-slate-600 text-sm">© {new Date().getFullYear()} Egents. All rights reserved.</footer>
     </div>
   );
 }

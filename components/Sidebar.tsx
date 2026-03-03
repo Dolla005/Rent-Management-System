@@ -28,7 +28,7 @@ export default function Sidebar() {
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-slate-900 text-sm">RentMan</h1>
+            <h1 className="font-bold text-slate-900 text-sm">Egents</h1>
             <p className="text-xs text-slate-500 truncate max-w-[130px]">{session?.user?.name || "Landlord"}</p>
           </div>
         </div>
@@ -65,7 +65,7 @@ export default function Sidebar() {
           <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
             <Building2 className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold text-slate-900 text-sm">RentMan</span>
+          <span className="font-bold text-slate-900 text-sm">Egents</span>
         </div>
         <button onClick={() => setMobileOpen(!mobileOpen)} className="p-1.5 rounded-lg hover:bg-slate-100">
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
