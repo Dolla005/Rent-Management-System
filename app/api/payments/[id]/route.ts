@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateReceiptNumber } from "@/lib/utils";
+import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -29,6 +30,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   let status = payment.status;
   if (body.paidDate && !payment.paidDate) { receiptNumber = generateReceiptNumber(); status = "paid"; }
   if (body.status) status = body.status;
+  if (status === "paid" && !receiptNumber) receiptNumber = generateReceiptNumber();
   const updated = await prisma.payment.update({
     where: { id },
     data: {
@@ -41,6 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     },
     include: { tenant: { include: { property: true } } },
   });
+  if (status === "paid" && receiptNumber && payment.status !== "paid") void sendReceiptEmail(id);
   return NextResponse.json(updated);
 }
 

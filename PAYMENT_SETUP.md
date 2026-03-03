@@ -97,7 +97,23 @@ Safaricom and Pesapal must be able to reach your callback URLs. Use your real pr
 
 ---
 
-## 4. Testing
+## 4. Receipt emails (optional)
+
+When a payment is recorded (M-Pesa, Pesapal, or manual), the digital receipt is **automatically emailed to the tenant** — if the tenant has an email and Resend is configured.
+
+1. Sign up at [resend.com](https://resend.com) (free tier: 100 emails/day)
+2. Add to env:
+   ```env
+   RESEND_API_KEY=re_xxxx
+   RESEND_FROM=Egents <receipts@yourdomain.com>   # or leave default for testing
+   ```
+3. Ensure tenants have an **email** when you add them
+4. Emails include the full receipt and a link to view it online
+
+---
+
+## 5. Testing
 
 - **M-Pesa Sandbox**: Use [Safaricom test numbers](https://developer.safaricom.co.ke/test_credentials) for STK Push. For Pay Bill, use sandbox shortcode `174379`.
 - **Pesapal Sandbox**: Set `PESAPAL_ENV` to `sandbox` or omit it; use sandbox credentials from Pesapal developer portal.
+- **Receipt emails**: Without `RESEND_API_KEY`, receipts are not emailed. Add tenant emails and Resend key to enable.

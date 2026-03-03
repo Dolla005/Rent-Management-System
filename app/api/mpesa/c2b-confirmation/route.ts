@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateReceiptNumber } from "@/lib/utils";
+import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 /** C2B Pay Bill confirmation - called by Safaricom when tenant pays via Pay Bill (no prompts) */
 interface C2bConfirmation {
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
     }
 
     console.log(`[M-Pesa C2B] ✅ Payment recorded for ${tenant.name}. TransID: ${TransID}`);
+    void sendReceiptEmail(payment.id);
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
   } catch (err) {
     console.error("[M-Pesa C2B Confirmation Error]", err);

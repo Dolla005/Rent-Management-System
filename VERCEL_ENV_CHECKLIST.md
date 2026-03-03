@@ -27,4 +27,10 @@ Add these in **Vercel → Your Project → Settings → Environment Variables**.
 | `PESAPAL_CONSUMER_SECRET` | From Pesapal dashboard |
 | `PESAPAL_IPN_ID` | From Settings → Register IPN URL |
 
+## Receipt emails (optional)
+| Name | Example / Notes |
+|------|------------------|
+| `RESEND_API_KEY` | From [resend.com](https://resend.com) — enables auto-sending receipts to tenant email |
+| `RESEND_FROM` | `Egents <receipts@yourdomain.com>` or leave default for testing |
+
 **After adding vars:** Redeploy from Deployments tab.

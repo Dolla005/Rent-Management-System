@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateReceiptNumber } from "@/lib/utils";
 import { ensureCurrentMonthPayments } from "@/lib/ensure-payments";
+import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       data: { tenantId, landlordId: userId, amount: parseFloat(amount), dueDate: new Date(dueDate), paidDate: paidDate ? new Date(paidDate) : null, paymentMethod: paymentMethod || null, lateFee: lateFee ? parseFloat(lateFee) : 0, status, receiptNumber, notes: notes || null, month: month.toString(), year: parseInt(year) },
       include: { tenant: { select: { name: true, property: { select: { name: true } } } } },
     });
+    if (status === "paid" && receiptNumber) void sendReceiptEmail(payment.id);
     return NextResponse.json(payment, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });

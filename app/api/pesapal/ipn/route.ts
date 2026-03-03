@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getTransactionStatus } from "@/lib/pesapal";
 import { generateReceiptNumber } from "@/lib/utils";
+import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 export async function GET(req: NextRequest) {
   try {
@@ -43,6 +44,7 @@ export async function GET(req: NextRequest) {
         },
       });
       console.log("[Pesapal] Payment recorded for " + payment.tenant.name + ". Order: " + orderTrackingId);
+      void sendReceiptEmail(paymentId);
     }
 
     return NextResponse.json({

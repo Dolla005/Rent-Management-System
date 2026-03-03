@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateReceiptNumber } from "@/lib/utils";
+import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 interface MpesaCallbackItem {
   Name: string;
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
       console.log(
         `[M-Pesa] ✅ Payment confirmed for ${payment.tenant.name}. M-Pesa Ref: ${mpesaReceiptNumber}`
       );
+      void sendReceiptEmail(payment.id);
     } else {
       // Payment was FAILED or CANCELLED
       await prisma.payment.update({
