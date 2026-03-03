@@ -28,8 +28,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json();
   let receiptNumber = payment.receiptNumber;
   let status = payment.status;
-  if (body.paidDate && !payment.paidDate) { receiptNumber = generateReceiptNumber(); status = "paid"; }
-  if (body.status) status = body.status;
+  // When marking as paid: status must be "paid" — never let body.status overwrite
+  if (body.paidDate && !payment.paidDate) {
+    receiptNumber = generateReceiptNumber();
+    status = "paid";
+  } else if (body.status) {
+    status = body.status;
+  }
+  // Paid payments (have paidDate) must always show as paid
+  const willHavePaidDate = body.paidDate !== undefined ? !!body.paidDate : !!payment.paidDate;
+  if (willHavePaidDate) status = "paid";
   if (status === "paid" && !receiptNumber) receiptNumber = generateReceiptNumber();
   const updated = await prisma.payment.update({
     where: { id },

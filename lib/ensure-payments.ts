@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 
 /**
- * Marks any pending payment with due date in the past as overdue.
+ * Marks any unpaid (pending) payment with due date in the past as overdue.
+ * Does not touch paid payments — once paid, status stays "paid".
  */
 async function markOverduePayments(landlordId: string): Promise<void> {
   const today = new Date();
