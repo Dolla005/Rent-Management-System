@@ -35,18 +35,50 @@ export async function POST(req: NextRequest) {
     if (!tenantId || !amount || !dueDate || !month || !year) return NextResponse.json({ error: "Tenant, amount, due date, month, and year are required" }, { status: 400 });
     const tenant = await prisma.tenant.findFirst({ where: { id: tenantId, landlordId: userId } });
     if (!tenant) return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
+
+    const monthStr = month.toString();
+    const yearInt = parseInt(year);
     const due = new Date(dueDate);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     due.setHours(0, 0, 0, 0);
     const status = paidDate ? "paid" : due < today ? "overdue" : "pending";
     const receiptNumber = paidDate ? generateReceiptNumber() : null;
-    const payment = await prisma.payment.create({
-      data: { tenantId, landlordId: userId, amount: parseFloat(amount), dueDate: new Date(dueDate), paidDate: paidDate ? new Date(paidDate) : null, paymentMethod: paymentMethod || null, lateFee: lateFee ? parseFloat(lateFee) : 0, status, receiptNumber, notes: notes || null, month: month.toString(), year: parseInt(year) },
-      include: { tenant: { select: { name: true, property: { select: { name: true } } } } },
+
+    // If a payment already exists for this tenant+month+year, update it instead of creating a duplicate
+    const existing = await prisma.payment.findFirst({
+      where: { tenantId, landlordId: userId, month: monthStr, year: yearInt },
     });
-    if (status === "paid" && receiptNumber) void sendReceiptEmail(payment.id);
-    return NextResponse.json(payment, { status: 201 });
+
+    const paymentData = {
+      amount: parseFloat(amount),
+      dueDate: new Date(dueDate),
+      paidDate: paidDate ? new Date(paidDate) : null,
+      paymentMethod: paymentMethod || null,
+      lateFee: lateFee ? parseFloat(lateFee) : 0,
+      status,
+      receiptNumber: paidDate ? receiptNumber : existing?.receiptNumber ?? null,
+      notes: notes || null,
+      month: monthStr,
+      year: yearInt,
+    };
+
+    let payment;
+    if (existing) {
+      payment = await prisma.payment.update({
+        where: { id: existing.id },
+        data: paymentData,
+        include: { tenant: { select: { name: true, property: { select: { name: true } } } } },
+      });
+    } else {
+      payment = await prisma.payment.create({
+        data: { tenantId, landlordId: userId, ...paymentData },
+        include: { tenant: { select: { name: true, property: { select: { name: true } } } } },
+      });
+    }
+
+    if (status === "paid" && payment.receiptNumber && !existing?.paidDate) void sendReceiptEmail(payment.id);
+    return NextResponse.json(payment, { status: existing ? 200 : 201 });
   } catch {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }

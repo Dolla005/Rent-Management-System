@@ -33,6 +33,27 @@ export async function ensureCurrentMonthPayments(landlordId: string): Promise<vo
   // First: mark any pending payment (any month) past due as overdue
   await markOverduePayments(landlordId);
 
+  // Remove duplicate unpaid payments when a paid one exists for same tenant+month+year
+  const allPayments = await prisma.payment.findMany({
+    where: { landlordId },
+    select: { id: true, tenantId: true, month: true, year: true, status: true },
+  });
+  const byKey = new Map<string, typeof allPayments>();
+  for (const p of allPayments) {
+    const key = `${p.tenantId}:${p.month}:${p.year}`;
+    const arr = byKey.get(key) ?? [];
+    arr.push(p);
+    byKey.set(key, arr);
+  }
+  for (const [, group] of byKey) {
+    if (group.length <= 1) continue;
+    const hasPaid = group.some(p => p.status === "paid");
+    if (hasPaid) {
+      const toDelete = group.filter(p => p.status !== "paid").map(p => p.id);
+      if (toDelete.length) await prisma.payment.deleteMany({ where: { id: { in: toDelete } } });
+    }
+  }
+
   const activeTenants = await prisma.tenant.findMany({
     where: { landlordId, status: "active" },
     select: { id: true, monthlyRent: true, dueDay: true, landlordId: true },
