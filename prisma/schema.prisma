@@ -1,12 +1,12 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// This is your Prisma schema file.
+// Connection URL is in prisma.config.ts
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model User {
@@ -75,12 +75,12 @@ model Payment {
   notes         String?
   month         String
   year          Int
-  externalId    String?   // M-Pesa TransID or Pesapal OrderTrackingId - prevents duplicate processing
+  externalId    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  tenantId String
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   landlordId String
   landlord   User   @relation(fields: [landlordId], references: [id], onDelete: Cascade)

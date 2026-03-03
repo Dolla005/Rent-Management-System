@@ -1,17 +1,16 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
 function createPrismaClient() {
-  const tursoUrl = process.env.TURSO_DATABASE_URL;
-  const tursoToken = process.env.TURSO_AUTH_TOKEN;
-  const config = tursoUrl && tursoToken
-    ? { url: tursoUrl, authToken: tursoToken }
-    : { url: process.env.DATABASE_URL || "file:./prisma/dev.db" };
-  const adapter = new PrismaLibSql(config);
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString || connectionString.startsWith("file:")) {
+    throw new Error("DATABASE_URL must be a PostgreSQL connection string. Get one free at neon.tech or use Vercel Postgres.");
+  }
+  const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
 }
 
