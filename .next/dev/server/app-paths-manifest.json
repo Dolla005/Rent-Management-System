@@ -1,0 +1,13 @@
+{
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/dashboard/route": "app/api/dashboard/route.js",
+  "/api/late-fee-rule/route": "app/api/late-fee-rule/route.js",
+  "/api/payments/route": "app/api/payments/route.js",
+  "/api/register/route": "app/api/register/route.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/payments/page": "app/payments/page.js",
+  "/register/page": "app/register/page.js",
+  "/settings/page": "app/settings/page.js"
+}

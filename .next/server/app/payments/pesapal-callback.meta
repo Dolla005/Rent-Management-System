@@ -1,0 +1,16 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/payments/layout,_N_T_/payments/pesapal-callback/layout,_N_T_/payments/pesapal-callback/page,_N_T_/payments/pesapal-callback"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/payments/pesapal-callback/__PAGE__",
+    "/payments/pesapal-callback",
+    "/payments",
+    "/_index",
+    "/_head"
+  ]
+}

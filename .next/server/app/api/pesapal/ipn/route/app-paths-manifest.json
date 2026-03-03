@@ -1,0 +1,3 @@
+{
+  "/api/pesapal/ipn/route": "app/api/pesapal/ipn/route.js"
+}

@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/pesapal/register-ipn/route.js")
+R.c("server/chunks/[root-of-the-server]__aa81cb2d._.js")
+R.c("server/chunks/[root-of-the-server]__af199918._.js")
+R.c("server/chunks/[root-of-the-server]__e4f8ecb2._.js")
+R.c("server/chunks/node_modules_next_f2da0d3e._.js")
+R.c("server/chunks/[root-of-the-server]__11977a8b._.js")
+R.c("server/chunks/[root-of-the-server]__0e43a126._.js")
+R.c("server/chunks/_next-internal_server_app_api_pesapal_register-ipn_route_actions_7aa17f9f.js")
+R.m(8929)
+module.exports=R.m(8929).exports

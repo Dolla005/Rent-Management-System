@@ -1,0 +1,3 @@
+{
+  "/api/mpesa/c2b-validation/route": "app/api/mpesa/c2b-validation/route.js"
+}

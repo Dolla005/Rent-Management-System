@@ -1,0 +1,3 @@
+{
+  "/api/mpesa/register-c2b/route": "app/api/mpesa/register-c2b/route.js"
+}

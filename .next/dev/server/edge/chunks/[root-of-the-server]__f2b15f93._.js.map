@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 16, "column": 0}, "map": {"version":3,"sources":["turbopack:///[project]/middleware.ts"],"sourcesContent":["import { withAuth } from \"next-auth/middleware\";\n\nexport default withAuth({ pages: { signIn: \"/login\" } });\n\nexport const config = {\n  matcher: [\n    \"/dashboard/:path*\", \"/properties/:path*\", \"/tenants/:path*\",\n    \"/payments/:path*\", \"/receipts/:path*\", \"/settings/:path*\",\n  ],\n};\n"],"names":[],"mappings":";;;;;;AAAA;;uCAEe,IAAA,8JAAQ,EAAC;IAAE,OAAO;QAAE,QAAQ;IAAS;AAAE;AAE/C,MAAM,SAAS;IACpB,SAAS;QACP;QAAqB;QAAsB;QAC3C;QAAoB;QAAoB;KACzC;AACH"}}]
+}
