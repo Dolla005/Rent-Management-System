@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
-import { ArrowLeft, Printer, Building2 } from "lucide-react";
+import { ArrowLeft, Printer, Building2, Mail } from "lucide-react";
 import { formatCurrency, formatDate, getMonthName } from "@/lib/utils";
 
 interface PaymentDetail { id: string; amount: number; lateFee: number; paidDate: string; dueDate: string; paymentMethod: string | null; receiptNumber: string; month: string; year: number; notes: string | null; tenant: { name: string; email: string | null; phone: string | null; unitNumber: string | null; property: { name: string; address: string } }; landlord: { name: string; businessName: string | null; email: string; phone: string | null } }
@@ -13,6 +13,8 @@ export default function ReceiptPage() {
   const router = useRouter();
   const [payment, setPayment] = useState<PaymentDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [emailStatus, setEmailStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [emailMessage, setEmailMessage] = useState<string>("");
 
   useEffect(() => {
     fetch(`/api/payments/${id}`).then(r => { if (!r.ok) { router.push("/receipts"); return null; } return r.json(); }).then(d => { if (d) { setPayment(d); setLoading(false); } });
@@ -27,8 +29,32 @@ export default function ReceiptPage() {
     <DashboardLayout>
       <div className="print:hidden flex items-center justify-between mb-6">
         <Link href="/receipts" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="w-4 h-4" />Back to receipts</Link>
-        <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2.5 rounded-lg"><Printer className="w-4 h-4" />Print / Save PDF</button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={async () => {
+              if (!payment?.id || emailStatus === "sending") return;
+              setEmailStatus("sending");
+              setEmailMessage("");
+              const res = await fetch(`/api/receipts/${payment.id}/send-email`, { method: "POST" });
+              const data = await res.json();
+              if (data.success) {
+                setEmailStatus("success");
+                setEmailMessage(data.message);
+              } else {
+                setEmailStatus("error");
+                setEmailMessage([data.error, data.hint].filter(Boolean).join(" — "));
+              }
+            }}
+            disabled={emailStatus === "sending"}
+            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm px-4 py-2.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Mail className="w-4 h-4" />{emailStatus === "sending" ? "Sending…" : "Email receipt"}
+          </button>
+          <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2.5 rounded-lg"><Printer className="w-4 h-4" />Print / Save PDF</button>
+        </div>
       </div>
+      {emailStatus === "success" && <p className="print:hidden text-sm text-green-600 mb-4">{emailMessage}</p>}
+      {emailStatus === "error" && <p className="print:hidden text-sm text-red-600 mb-4">{emailMessage}</p>}
       <div className="max-w-2xl mx-auto">
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="bg-blue-600 px-8 py-6 text-white">

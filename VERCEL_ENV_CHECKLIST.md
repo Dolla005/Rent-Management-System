@@ -33,4 +33,10 @@ Add these in **Vercel → Your Project → Settings → Environment Variables**.
 | `RESEND_API_KEY` | From [resend.com](https://resend.com) — enables auto-sending receipts to tenant email |
 | `RESEND_FROM` | `Egents <receipts@yourdomain.com>` or leave default for testing |
 
+**Receipt not arriving?**
+- Receipts go to the **tenant’s email** (from Tenants → edit tenant), not the landlord’s.
+- Add `RESEND_API_KEY` in Vercel env vars and redeploy.
+- Use the **Email receipt** button on the receipt page — it shows the exact reason if it fails.
+- For reliable delivery, verify a domain at resend.com and set `RESEND_FROM` to `Egents <receipts@yourdomain.com>`.
+
 **After adding vars:** Redeploy from Deployments tab.

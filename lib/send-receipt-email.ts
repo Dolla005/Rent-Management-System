@@ -60,14 +60,16 @@ function buildReceiptHtml(payment: {
 `.trim();
 }
 
+export type SendReceiptResult = { success: true; message: string } | { success: false; error: string; hint?: string };
+
 /**
- * Sends the payment receipt to the tenant's email. No-op if tenant has no email or Resend is not configured.
+ * Sends the payment receipt to the tenant's email.
+ * Returns result so callers can show feedback.
  */
-export async function sendReceiptEmail(paymentId: string, receiptUrl?: string): Promise<void> {
+export async function sendReceiptEmail(paymentId: string, receiptUrl?: string): Promise<SendReceiptResult> {
   const resend = getResend();
   if (!resend) {
-    console.log("[Receipt Email] RESEND_API_KEY not set, skipping");
-    return;
+    return { success: false, error: "Email not configured", hint: "Add RESEND_API_KEY in Vercel → Settings → Environment Variables. Get a key at resend.com" };
   }
 
   const from = process.env.RESEND_FROM?.trim() || "Egents <onboarding@resend.dev>";
@@ -81,12 +83,13 @@ export async function sendReceiptEmail(paymentId: string, receiptUrl?: string): 
       },
     });
 
-    if (!payment || !payment.receiptNumber || payment.status !== "paid") return;
+    if (!payment || !payment.receiptNumber || payment.status !== "paid") {
+      return { success: false, error: "Payment not found or not paid" };
+    }
 
     const p = { ...payment, receiptNumber: payment.receiptNumber };
     if (!payment.tenant.email?.trim()) {
-      console.log(`[Receipt Email] No email for tenant ${payment.tenant.name}, skipping`);
-      return;
+      return { success: false, error: "Tenant has no email", hint: "Edit the tenant and add their email address" };
     }
 
     const baseUrl = process.env.NEXTAUTH_URL?.replace(/\/$/, "") || "";
@@ -105,11 +108,13 @@ export async function sendReceiptEmail(paymentId: string, receiptUrl?: string): 
     });
 
     if (error) {
-      console.error("[Receipt Email] Resend error:", error);
-      return;
+      const msg = typeof error === "object" ? (error as { message?: string }).message : String(error);
+      return { success: false, error: msg || "Resend failed", hint: "Verify your domain at resend.com/domains — onboarding@resend.dev only works for testing" };
     }
     console.log(`[Receipt Email] Sent to ${payment.tenant.email} for ${payment.receiptNumber}`);
+    return { success: true, message: `Receipt emailed to ${payment.tenant.email}` };
   } catch (err) {
-    console.error("[Receipt Email] Error:", err);
+    const msg = err instanceof Error ? err.message : "Failed to send email";
+    return { success: false, error: msg };
   }
 }
