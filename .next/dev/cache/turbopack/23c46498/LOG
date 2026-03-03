@@ -929,3 +929,15 @@ FAM | META SEQ | SST SEQ         | RANGE
   0 | 00000705 | 00000704 SST    |                        [=======================================================================]     | 3aefa6fd5cf2deb4-f42f94001fcb5351 (0 MiB, fresh)
   1 | 00000706 | 00000703 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
   2 | 00000707 | 00000702 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
+Time 2026-03-03T12:49:37.1970962Z
+Commit 00000713 4 keys in 10ms 858µs 800ns
+FAM | META SEQ | SST SEQ         | RANGE
+  0 | 00000711 | 00000710 SST    |                        [=======================================================================]     | 3aefa6fd5cf2deb4-f42f94001fcb5351 (0 MiB, fresh)
+  1 | 00000712 | 00000708 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
+  2 | 00000713 | 00000709 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
+Time 2026-03-03T12:49:51.1952894Z
+Commit 00000719 4 keys in 10ms 499µs
+FAM | META SEQ | SST SEQ         | RANGE
+  1 | 00000717 | 00000714 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
+  0 | 00000718 | 00000716 SST    |                        [=======================================================================]     | 3aefa6fd5cf2deb4-f42f94001fcb5351 (0 MiB, fresh)
+  2 | 00000719 | 00000715 SST    |                         O                                                                            | 3ffdfb3b7d50fcf1-3ffdfb3b7d50fcf1 (0 MiB, fresh)
