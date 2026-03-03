@@ -10,7 +10,7 @@ export default function Home() {
           <div className="w-9 h-9 rounded-xl bg-blue-500 flex items-center justify-center">
             <Building2 className="w-5 h-5 text-white" />
           </div>
-          <span className="text-white font-bold text-lg">RentMan</span>
+          <span className="text-white font-bold text-lg">Egents</span>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/login" className="text-slate-300 hover:text-white text-sm font-medium transition-colors">Log in</Link>
