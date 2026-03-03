@@ -35,7 +35,11 @@ export async function POST(req: NextRequest) {
     if (!tenantId || !amount || !dueDate || !month || !year) return NextResponse.json({ error: "Tenant, amount, due date, month, and year are required" }, { status: 400 });
     const tenant = await prisma.tenant.findFirst({ where: { id: tenantId, landlordId: userId } });
     if (!tenant) return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
-    const status = paidDate ? "paid" : "pending";
+    const due = new Date(dueDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    due.setHours(0, 0, 0, 0);
+    const status = paidDate ? "paid" : due < today ? "overdue" : "pending";
     const receiptNumber = paidDate ? generateReceiptNumber() : null;
     const payment = await prisma.payment.create({
       data: { tenantId, landlordId: userId, amount: parseFloat(amount), dueDate: new Date(dueDate), paidDate: paidDate ? new Date(paidDate) : null, paymentMethod: paymentMethod || null, lateFee: lateFee ? parseFloat(lateFee) : 0, status, receiptNumber, notes: notes || null, month: month.toString(), year: parseInt(year) },

@@ -27,6 +27,11 @@ export default function ReceiptPage() {
 
   return (
     <DashboardLayout>
+      {(emailStatus === "success" || emailStatus === "error") && (
+        <div className={`print:hidden mb-4 px-4 py-3 rounded-lg text-sm font-medium ${emailStatus === "success" ? "bg-green-50 text-green-800 border border-green-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+          {emailMessage}
+        </div>
+      )}
       <div className="print:hidden flex items-center justify-between mb-6">
         <Link href="/receipts" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="w-4 h-4" />Back to receipts</Link>
         <div className="flex items-center gap-3">
@@ -35,14 +40,19 @@ export default function ReceiptPage() {
               if (!payment?.id || emailStatus === "sending") return;
               setEmailStatus("sending");
               setEmailMessage("");
-              const res = await fetch(`/api/receipts/${payment.id}/send-email`, { method: "POST" });
-              const data = await res.json();
-              if (data.success) {
-                setEmailStatus("success");
-                setEmailMessage(data.message);
-              } else {
+              try {
+                const res = await fetch(`/api/receipts/${payment.id}/send-email`, { method: "POST" });
+                const data = await res.json().catch(() => ({}));
+                if (data.success) {
+                  setEmailStatus("success");
+                  setEmailMessage(data.message || "Receipt emailed successfully.");
+                } else {
+                  setEmailStatus("error");
+                  setEmailMessage([data.error, data.hint].filter(Boolean).join(" — ") || "Failed to send email.");
+                }
+              } catch {
                 setEmailStatus("error");
-                setEmailMessage([data.error, data.hint].filter(Boolean).join(" — "));
+                setEmailMessage("Network error. Check your connection and try again.");
               }
             }}
             disabled={emailStatus === "sending"}
@@ -53,8 +63,6 @@ export default function ReceiptPage() {
           <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2.5 rounded-lg"><Printer className="w-4 h-4" />Print / Save PDF</button>
         </div>
       </div>
-      {emailStatus === "success" && <p className="print:hidden text-sm text-green-600 mb-4">{emailMessage}</p>}
-      {emailStatus === "error" && <p className="print:hidden text-sm text-red-600 mb-4">{emailMessage}</p>}
       <div className="max-w-2xl mx-auto">
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="bg-blue-600 px-8 py-6 text-white">

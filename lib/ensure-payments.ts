@@ -1,6 +1,23 @@
 import { prisma } from "@/lib/prisma";
 
 /**
+ * Marks any pending payment with due date in the past as overdue.
+ */
+async function markOverduePayments(landlordId: string): Promise<void> {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  await prisma.payment.updateMany({
+    where: {
+      landlordId,
+      status: "pending",
+      dueDate: { lt: today },
+    },
+    data: { status: "overdue" },
+  });
+}
+
+/**
  * Ensures each active tenant has a payment record for the current month.
  * Creates missing payments with status "pending" or "overdue" (if due date passed).
  * Also updates existing "pending" payments to "overdue" when due date has passed.
@@ -10,6 +27,10 @@ export async function ensureCurrentMonthPayments(landlordId: string): Promise<vo
   const currentMonth = (now.getMonth() + 1).toString();
   const currentYear = now.getFullYear();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  today.setHours(0, 0, 0, 0);
+
+  // First: mark any pending payment (any month) past due as overdue
+  await markOverduePayments(landlordId);
 
   const activeTenants = await prisma.tenant.findMany({
     where: { landlordId, status: "active" },
