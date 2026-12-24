@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { getDatabaseUrl, databaseUrlError } from "@/lib/db-url";
+import { ensureDatabaseSchema } from "@/lib/ensure-db";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -14,6 +15,17 @@ export function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+const basePrisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = basePrisma;
+
+// Every query first makes sure the tables exist. This creates the schema on a
+// fresh database even when it could not be pushed at build time.
+export const prisma = basePrisma.$extends({
+  query: {
+    async $allOperations({ args, query }) {
+      await ensureDatabaseSchema(basePrisma);
+      return query(args);
+    },
+  },
+});
