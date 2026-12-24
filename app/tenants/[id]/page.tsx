@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
+import Select from "@/components/Select";
 import Link from "next/link";
 import { ArrowLeft, Phone, Mail, Building2, Calendar, CreditCard, Plus, Receipt, Pencil, Check, X, Smartphone, Loader2, CheckCircle2, XCircle, Banknote, Copy } from "lucide-react";
 import { formatCurrency, formatDate, getStatusColor, getMonthName } from "@/lib/utils";
@@ -115,7 +116,7 @@ export default function TenantDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Profile */}
         <div className="lg:col-span-1 space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center gap-4 mb-5">
               <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0"><span className="text-blue-700 font-bold text-xl">{tenant.name.charAt(0).toUpperCase()}</span></div>
               <div>
@@ -123,7 +124,7 @@ export default function TenantDetailPage() {
                 <div className="flex items-center gap-2 mt-1">
                   {editStatus ? (
                     <div className="flex items-center gap-1">
-                      <select value={newStatus} onChange={e => setNewStatus(e.target.value)} className="text-xs border border-slate-300 rounded px-2 py-0.5 bg-white"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                      <Select size="sm" className="w-28" value={newStatus} onChange={setNewStatus} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
                       <button onClick={updateStatus} className="p-0.5 text-green-600"><Check className="w-3.5 h-3.5" /></button>
                       <button onClick={() => setEditStatus(false)} className="p-0.5 text-slate-400"><X className="w-3.5 h-3.5" /></button>
                     </div>
@@ -249,7 +250,7 @@ export default function TenantDetailPage() {
 
         {/* Payments */}
         <div className="lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="text-lg font-semibold text-slate-900">Payment History</h2>
             <Link href={`/payments/new?tenantId=${tenant.id}`} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors"><Plus className="w-4 h-4" />Log payment</Link>
           </div>
@@ -262,12 +263,12 @@ export default function TenantDetailPage() {
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
               <div className="divide-y divide-slate-100">
                 {tenant.payments.map(p => (
-                  <div key={p.id} className="px-5 py-4 flex items-center justify-between">
-                    <div>
+                  <div key={p.id} className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <p className="font-medium text-slate-900 text-sm">{getMonthName(p.month)} {p.year}</p>
                       <p className="text-xs text-slate-500 mt-0.5">Due {formatDate(p.dueDate)}{p.paidDate ? ` · Paid ${formatDate(p.paidDate)}` : ""}{p.paymentMethod ? ` · ${p.paymentMethod}` : ""}</p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap flex-shrink-0">
                       <div className="text-right"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount)}</p>{p.lateFee > 0 && <p className="text-xs text-red-500">+{formatCurrency(p.lateFee)} late fee</p>}</div>
                       <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${getStatusColor(p.status)}`}>{p.status}</span>
                       {p.receiptNumber && <Link href={`/receipts/${p.id}`} title="View receipt"><Receipt className="w-4 h-4 text-slate-400 hover:text-blue-600 transition-colors" /></Link>}

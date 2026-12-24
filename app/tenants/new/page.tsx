@@ -2,6 +2,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
+import Select from "@/components/Select";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -15,31 +16,38 @@ function NewTenantPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { fetch("/api/properties").then(r => r.json()).then(setProperties); }, []);
+  useEffect(() => { fetch("/api/properties").then(r => r.json()).then(d => setProperties(Array.isArray(d) ? d : [])); }, []);
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault(); setError(""); setLoading(true);
-    const res = await fetch("/api/tenants", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (!res.ok) { const d = await res.json(); setError(d.error || "Failed"); setLoading(false); return; }
-    router.push("/tenants");
+    e.preventDefault(); setError("");
+    if (!form.propertyId) { setError("Please select a property"); return; }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/tenants", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      if (!res.ok) { const d = await res.json(); setError(d.error || "Failed"); return; }
+      router.push("/tenants");
+    } catch {
+      setError("Could not save the tenant. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
+
+  const dueDayOptions = Array.from({ length: 28 }, (_, i) => i + 1).map(d => ({ value: String(d), label: `${d}${d === 1 ? "st" : d === 2 ? "nd" : d === 3 ? "rd" : "th"} of every month` }));
 
   return (
     <DashboardLayout>
       <div className="max-w-2xl">
         <Link href="/tenants" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 mb-6"><ArrowLeft className="w-4 h-4" />Back to tenants</Link>
         <h1 className="text-2xl font-bold text-slate-900 mb-6">Add Tenant</h1>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-5">{error}</div>}
           {properties.length === 0 && <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg px-4 py-3 mb-5">You need to <Link href="/properties/new" className="underline font-medium">add a property</Link> first.</div>}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Property *</label>
-                <select required value={form.propertyId} onChange={e => setForm({ ...form, propertyId: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                  <option value="">Select a property</option>
-                  {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <Select value={form.propertyId} onChange={propertyId => setForm({ ...form, propertyId })} placeholder="Select a property" options={properties.map(p => ({ value: p.id, label: p.name }))} />
               </div>
               {[{ label: "Full name *", key: "name", type: "text", placeholder: "Tenant full name" }, { label: "Unit number", key: "unitNumber", type: "text", placeholder: "e.g. 2A" }, { label: "Email", key: "email", type: "email", placeholder: "tenant@example.com" }, { label: "Phone (M-Pesa)", key: "phone", type: "tel", placeholder: "0712345678" }].map(f => (
                 <div key={f.key}>
@@ -53,9 +61,7 @@ function NewTenantPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Payment due day</label>
-                <select value={form.dueDay} onChange={e => setForm({ ...form, dueDay: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}{d===1?"st":d===2?"nd":d===3?"rd":"th"} of every month</option>)}
-                </select>
+                <Select value={form.dueDay} onChange={dueDay => setForm({ ...form, dueDay })} options={dueDayOptions} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Lease start *</label>

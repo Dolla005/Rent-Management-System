@@ -14,10 +14,22 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault(); setError(""); setLoading(true);
-    const res = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (!res.ok) { const d = await res.json(); setError(d.error || "Registration failed"); setLoading(false); return; }
-    await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-    router.push("/dashboard");
+    try {
+      const email = form.email.trim().toLowerCase();
+      const res = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, email }) });
+      if (!res.ok) { const d = await res.json(); setError(d.error || "Registration failed"); return; }
+      const result = await signIn("credentials", { email, password: form.password, redirect: false });
+      if (!result || result.error) {
+        router.replace("/login");
+        return;
+      }
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Could not create the account. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

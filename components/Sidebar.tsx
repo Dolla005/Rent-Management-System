@@ -73,7 +73,7 @@ export default function Sidebar() {
       </div>
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-30 flex">
-          <div className="w-60 bg-white border-r border-slate-200 flex flex-col mt-14"><SidebarContent /></div>
+          <div className="w-60 max-w-[80vw] bg-white border-r border-slate-200 flex flex-col mt-14 h-[calc(100%-3.5rem)]"><SidebarContent /></div>
           <div className="flex-1 bg-black/30" onClick={() => setMobileOpen(false)} />
         </div>
       )}

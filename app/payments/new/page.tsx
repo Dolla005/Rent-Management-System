@@ -2,6 +2,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
+import Select from "@/components/Select";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getMonthName } from "@/lib/utils";
@@ -20,8 +21,9 @@ function NewPaymentPage() {
 
   useEffect(() => {
     fetch("/api/tenants?status=active").then(r => r.json()).then(d => {
-      setTenants(d);
-      const pre = d.find((t: Tenant) => t.id === form.tenantId);
+      const list: Tenant[] = Array.isArray(d) ? d : [];
+      setTenants(list);
+      const pre = list.find(t => t.id === form.tenantId);
       if (pre) { setSelectedTenant(pre); autofill(pre, form.month, form.year); }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,18 +42,33 @@ function NewPaymentPage() {
   }
 
   function handleMonthYear(month: string, year: string) {
-    setForm(p => ({ ...p, month, year }));
-    if (selectedTenant) { const dd = new Date(parseInt(year), parseInt(month) - 1, selectedTenant.dueDay); setForm(p => ({ ...p, month, year, dueDate: dd.toISOString().split("T")[0] })); }
+    setForm(p => {
+      if (selectedTenant && /^\d+$/.test(year) && /^\d+$/.test(month)) {
+        const dd = new Date(parseInt(year), parseInt(month) - 1, selectedTenant.dueDay);
+        return { ...p, month, year, dueDate: dd.toISOString().split("T")[0] };
+      }
+      return { ...p, month, year };
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault(); setError(""); setLoading(true);
-    const res = await fetch("/api/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, paidDate: form.isPaid ? form.paidDate : null, paymentMethod: form.isPaid ? form.paymentMethod : null }) });
-    if (!res.ok) { const d = await res.json(); setError(d.error || "Failed"); setLoading(false); return; }
-    const payment = await res.json();
-    if (payment.receiptNumber) router.push(`/receipts/${payment.id}`);
-    else router.push("/payments");
+    e.preventDefault(); setError("");
+    if (!form.tenantId) { setError("Please select a tenant"); return; }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, paidDate: form.isPaid ? form.paidDate : null, paymentMethod: form.isPaid ? form.paymentMethod : null }) });
+      if (!res.ok) { const d = await res.json(); setError(d.error || "Failed"); return; }
+      const payment = await res.json();
+      if (payment.receiptNumber) router.push(`/receipts/${payment.id}`);
+      else router.push("/payments");
+    } catch {
+      setError("Could not save the payment. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
+
+  const paymentMethodOptions = ["cash", "bank transfer", "M-Pesa", "cheque", "other"].map(m => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
 
   const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: getMonthName(String(i + 1)) }));
 
@@ -60,29 +77,24 @@ function NewPaymentPage() {
       <div className="max-w-2xl">
         <Link href="/payments" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 mb-6"><ArrowLeft className="w-4 h-4" />Back to payments</Link>
         <h1 className="text-2xl font-bold text-slate-900 mb-6">Log Payment</h1>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-5">{error}</div>}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">Tenant *</label>
-              <select required value={form.tenantId} onChange={e => handleTenantChange(e.target.value)} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                <option value="">Select a tenant</option>
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name} — {t.property.name}</option>)}
-              </select>
+              <Select value={form.tenantId} onChange={handleTenantChange} placeholder="Select a tenant" options={tenants.map(t => ({ value: t.id, label: `${t.name} — ${t.property.name}` }))} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Month</label>
-                <select value={form.month} onChange={e => handleMonthYear(e.target.value, form.year)} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                  {months.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </select>
+                <Select value={form.month} onChange={month => handleMonthYear(month, form.year)} options={months} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Year</label>
                 <input type="number" value={form.year} onChange={e => handleMonthYear(form.month, e.target.value)} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Amount (KES) *</label><input type="number" required min="1" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" /></div>
               <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Late fee (KES)</label><input type="number" min="0" value={form.lateFee} onChange={e => setForm({ ...form, lateFee: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" /></div>
             </div>
@@ -94,13 +106,11 @@ function NewPaymentPage() {
               <span className="text-sm font-medium text-slate-700">Mark as paid</span>
             </div>
             {form.isPaid && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Date paid</label><input type="date" value={form.paidDate} onChange={e => setForm({ ...form, paidDate: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" /></div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">Payment method</label>
-                  <select value={form.paymentMethod} onChange={e => setForm({ ...form, paymentMethod: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                    {["cash", "bank transfer", "M-Pesa", "cheque", "other"].map(m => <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
-                  </select>
+                  <Select value={form.paymentMethod} onChange={paymentMethod => setForm({ ...form, paymentMethod })} options={paymentMethodOptions} />
                 </div>
               </div>
             )}

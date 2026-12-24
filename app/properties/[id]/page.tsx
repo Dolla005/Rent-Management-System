@@ -27,9 +27,9 @@ export default function PropertyDetailPage() {
   return (
     <DashboardLayout>
       <Link href="/properties" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 mb-6"><ArrowLeft className="w-4 h-4" />Back to properties</Link>
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1"><Building2 className="w-5 h-5 text-blue-600" /><h1 className="text-2xl font-bold text-slate-900">{property.name}</h1></div>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 mb-1"><Building2 className="w-5 h-5 text-blue-600 flex-shrink-0" /><h1 className="text-2xl font-bold text-slate-900 break-words">{property.name}</h1></div>
           <div className="flex items-center gap-1 text-slate-500 text-sm"><MapPin className="w-3.5 h-3.5" />{property.address}</div>
         </div>
         <Link href={`/tenants/new?propertyId=${property.id}`} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2.5 rounded-lg transition-colors"><Plus className="w-4 h-4" />Add tenant</Link>
@@ -46,9 +46,9 @@ export default function PropertyDetailPage() {
         ) : (
           <div className="divide-y divide-slate-100">
             {property.tenants.map(t => (
-              <Link key={t.id} href={`/tenants/${t.id}`} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">
-                <div><p className="font-medium text-slate-900">{t.name}</p><p className="text-sm text-slate-500">{t.unitNumber ? `Unit ${t.unitNumber} · ` : ""}{formatCurrency(t.monthlyRent)}/month</p></div>
-                <div className="flex items-center gap-2">
+              <Link key={t.id} href={`/tenants/${t.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 hover:bg-slate-50 transition-colors">
+                <div className="min-w-0"><p className="font-medium text-slate-900 truncate">{t.name}</p><p className="text-sm text-slate-500">{t.unitNumber ? `Unit ${t.unitNumber} · ` : ""}{formatCurrency(t.monthlyRent)}/month</p></div>
+                <div className="flex items-center gap-2 flex-shrink-0">
                   {t.payments[0] && <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${getStatusColor(t.payments[0].status)}`}>{t.payments[0].status}</span>}
                   <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${t.status === "active" ? "text-green-700 bg-green-100" : "text-slate-600 bg-slate-100"}`}>{t.status}</span>
                 </div>

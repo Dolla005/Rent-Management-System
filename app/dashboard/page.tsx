@@ -59,9 +59,9 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-slate-900">Recent Payments</h2><Link href="/payments" className="text-sm text-blue-600">View all</Link></div>
           {data.recentPayments.length === 0 ? <p className="text-slate-400 text-sm text-center py-6">No payments yet</p> : (
             <div className="space-y-3">{data.recentPayments.map(p => (
-              <div key={p.id} className="flex items-center justify-between">
-                <div><p className="text-sm font-medium text-slate-900">{p.tenant.name}</p><p className="text-xs text-slate-500">{p.tenant.property.name}</p></div>
-                <div className="text-right"><p className="text-sm font-semibold text-green-700">{formatCurrency(p.amount)}</p><p className="text-xs text-slate-500">{formatDate(p.paidDate)}</p></div>
+              <div key={p.id} className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><p className="text-sm font-medium text-slate-900 truncate">{p.tenant.name}</p><p className="text-xs text-slate-500 truncate">{p.tenant.property.name}</p></div>
+                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-green-700">{formatCurrency(p.amount)}</p><p className="text-xs text-slate-500">{formatDate(p.paidDate)}</p></div>
               </div>
             ))}</div>
           )}
@@ -70,10 +70,10 @@ export default function DashboardPage() {
       {data.overduePayments.length > 0 && (
         <div className="bg-white rounded-2xl border border-red-200 p-6">
           <div className="flex items-center gap-2 mb-4"><AlertTriangle className="w-5 h-5 text-red-500" /><h2 className="font-semibold text-red-700">Overdue Payments</h2></div>
-          <div className="space-y-3">{data.overduePayments.map(p => (
-            <div key={p.id} className="flex items-center justify-between py-2 border-b border-red-50 last:border-0">
-              <div><p className="text-sm font-medium text-slate-900">{p.tenant.name}</p><p className="text-xs text-slate-500">{p.tenant.property.name}{p.tenant.unitNumber ? ` · Unit ${p.tenant.unitNumber}` : ""}</p></div>
-              <div className="text-right"><p className="text-sm font-semibold text-red-700">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-red-400">Due {formatDate(p.dueDate)}</p></div>
+                      <div className="space-y-3">{data.overduePayments.map(p => (
+              <div key={p.id} className="flex items-center justify-between gap-3 py-2 border-b border-red-50 last:border-0">
+                <div className="min-w-0"><p className="text-sm font-medium text-slate-900 truncate">{p.tenant.name}</p><p className="text-xs text-slate-500 truncate">{p.tenant.property.name}{p.tenant.unitNumber ? ` · Unit ${p.tenant.unitNumber}` : ""}</p></div>
+                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-red-700">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-red-400">Due {formatDate(p.dueDate)}</p></div>
             </div>
           ))}</div>
         </div>

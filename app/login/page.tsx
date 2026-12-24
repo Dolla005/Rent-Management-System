@@ -14,9 +14,19 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault(); setError(""); setLoading(true);
-    const result = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-    if (result?.error) { setError("Invalid email or password"); setLoading(false); }
-    else router.push("/dashboard");
+    try {
+      const result = await signIn("credentials", { email: form.email.trim().toLowerCase(), password: form.password, redirect: false });
+      if (!result || result.error) {
+        setError("Invalid email or password");
+        return;
+      }
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Could not sign in. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

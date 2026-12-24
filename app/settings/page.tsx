@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import DashboardLayout from "@/components/DashboardLayout";
+import Select from "@/components/Select";
 import { Settings, Save, Smartphone, Banknote, CheckCircle2, XCircle } from "lucide-react";
 
 type PaymentConfig = {
@@ -61,27 +62,24 @@ export default function SettingsPage() {
         <p className="text-slate-500">Manage your account and late fee rules</p>
       </div>
       <div className="max-w-2xl space-y-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
           <h2 className="font-semibold text-slate-900 mb-4">Account</h2>
           <div className="space-y-3 text-sm">
             {[{ label: "Name", value: session?.user?.name }, { label: "Email", value: session?.user?.email }, { label: "Business name", value: (session?.user as { businessName?: string })?.businessName || "—" }].map(row => (
-              <div key={row.label} className="flex justify-between py-2 border-b border-slate-100 last:border-0"><span className="text-slate-500">{row.label}</span><span className="font-medium text-slate-900">{row.value}</span></div>
+              <div key={row.label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2 border-b border-slate-100 last:border-0"><span className="text-slate-500">{row.label}</span><span className="font-medium text-slate-900 break-all text-right">{row.value}</span></div>
             ))}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
           <h2 className="font-semibold text-slate-900 mb-1">Late Fee Rules</h2>
           <p className="text-sm text-slate-500 mb-5">Applied automatically when calculating overdue payments.</p>
           {saved && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3 mb-5">Rules saved successfully.</div>}
           <form onSubmit={saveFeeRule} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">Fee type</label>
-              <select value={rule.type} onChange={e => setRule({ ...rule, type: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                <option value="flat">Flat fee (fixed amount)</option>
-                <option value="percentage">Percentage of rent (per week late)</option>
-              </select>
+              <Select value={rule.type} onChange={type => setRule({ ...rule, type })} options={[{ value: "flat", label: "Flat fee (fixed amount)" }, { value: "percentage", label: "Percentage of rent (per week late)" }]} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{rule.type === "flat" ? "Fee amount (KES)" : "Percentage (%)"}</label><input type="number" min="0" step={rule.type === "percentage" ? "0.1" : "1"} value={rule.amount} onChange={e => setRule({ ...rule, amount: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" /></div>
               <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Grace period (days)</label><input type="number" min="0" max="30" value={rule.gracePeriodDays} onChange={e => setRule({ ...rule, gracePeriodDays: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" /></div>
             </div>
@@ -92,7 +90,7 @@ export default function SettingsPage() {
           </form>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
           <h2 className="font-semibold text-slate-900 mb-1">Payment Integrations</h2>
           <p className="text-sm text-slate-500 mb-4">Setup auto-recording for M-Pesa Pay Bill and Pesapal (M-Pesa, card, bank).</p>
           {(!paymentConfig?.mpesaConfigured || !paymentConfig?.pesapalConfigured) && (
