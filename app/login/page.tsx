@@ -17,7 +17,8 @@ export default function LoginPage() {
     try {
       const result = await signIn("credentials", { email: form.email.trim().toLowerCase(), password: form.password, redirect: false });
       if (!result || result.error) {
-        setError("Invalid email or password");
+        const code = result?.error;
+        setError(!code || code === "CredentialsSignin" ? "Invalid email or password" : code);
         return;
       }
       router.replace("/dashboard");

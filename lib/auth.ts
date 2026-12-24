@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { describeDatabaseError } from "@/lib/db-url";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
@@ -22,7 +23,7 @@ export const authOptions: NextAuthOptions = {
           return { id: user.id, name: user.name, email: user.email, businessName: user.businessName };
         } catch (error) {
           console.error("[auth] sign-in failed:", error);
-          return null;
+          throw new Error(describeDatabaseError(error) || "Sign-in is temporarily unavailable. Try again.");
         }
       },
     }),
@@ -44,5 +45,5 @@ export const authOptions: NextAuthOptions = {
     },
   },
   pages: { signIn: "/login" },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
 };

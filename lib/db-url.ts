@@ -19,3 +19,18 @@ export function databaseUrlError(): string | null {
   if (!/^postgres(ql)?:\/\//.test(url)) return "DATABASE_URL is not a valid PostgreSQL connection string. It must start with postgresql:// or postgres://.";
   return null;
 }
+
+/** Turns a database error into a clear message the user can act on. */
+export function describeDatabaseError(error: unknown): string | null {
+  const configError = databaseUrlError();
+  if (configError) return configError;
+  const code = (error as { code?: string })?.code;
+  const message = error instanceof Error ? error.message : String(error);
+  if (code === "P2021" || code === "P2022" || /does not exist/i.test(message)) {
+    return "The database is not ready. Run `npx prisma db push` against the production DATABASE_URL, then try again.";
+  }
+  if (code === "P1000" || code === "P1001" || code === "P1017" || /ECONNREFUSED|ENOTFOUND|timeout|Connection terminated/i.test(message)) {
+    return "The app cannot reach the database. Check DATABASE_URL in Vercel (database running, password and host correct), then redeploy.";
+  }
+  return null;
+}
