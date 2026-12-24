@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "prisma generate && prisma db push && next build",
+    "build": "prisma generate && (prisma db push || echo 'WARN: database not reachable at build time; schema sync skipped') && next build",
+    "db:push": "prisma db push",
     "start": "next start",
     "postinstall": "prisma generate",
     "lint": "eslint",
