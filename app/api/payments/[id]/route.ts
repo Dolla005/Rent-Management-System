@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { generateReceiptNumber } from "@/lib/utils";
+import { generateReceiptNumber, computePaymentStatus, paidAmountOf } from "@/lib/utils";
 import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -26,32 +26,38 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const payment = await prisma.payment.findFirst({ where: { id, landlordId: userId } });
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
   const body = await req.json();
+
   let receiptNumber = payment.receiptNumber;
-  let status = payment.status;
-  // When marking as paid: status must be "paid" — never let body.status overwrite
-  if (body.paidDate && !payment.paidDate) {
-    receiptNumber = generateReceiptNumber();
-    status = "paid";
-  } else if (body.status) {
-    status = body.status;
+  let amountDue = body.amount !== undefined ? parseFloat(body.amount) : payment.amount;
+  const lateFee = body.lateFee !== undefined ? parseFloat(body.lateFee) : payment.lateFee;
+  let amountPaid = body.amountPaid !== undefined ? parseFloat(body.amountPaid) : paidAmountOf(payment);
+  const dueDate = body.dueDate !== undefined ? new Date(body.dueDate) : payment.dueDate;
+
+  // "Mark as paid" without an explicit paid amount means the full balance was settled.
+  if (body.paidDate && body.amountPaid === undefined && body.amount === undefined) {
+    amountPaid = amountDue + lateFee;
   }
-  // Paid payments (have paidDate) must always show as paid
-  const willHavePaidDate = body.paidDate !== undefined ? !!body.paidDate : !!payment.paidDate;
-  if (willHavePaidDate) status = "paid";
-  if (status === "paid" && !receiptNumber) receiptNumber = generateReceiptNumber();
+  if (body.status === "paid" && body.amountPaid === undefined) {
+    amountPaid = amountDue + lateFee;
+  }
+  const status = computePaymentStatus(dueDate, amountDue + lateFee, amountPaid);
+  if (amountPaid > 0 && !receiptNumber) receiptNumber = generateReceiptNumber();
+  if (amountPaid <= 0) amountPaid = 0;
+
   const updated = await prisma.payment.update({
     where: { id },
     data: {
-      ...(body.amount !== undefined ? { amount: parseFloat(body.amount) } : {}),
+      amount: amountDue,
+      amountPaid,
       ...(body.paidDate !== undefined ? { paidDate: body.paidDate ? new Date(body.paidDate) : null } : {}),
       ...(body.paymentMethod !== undefined ? { paymentMethod: body.paymentMethod } : {}),
-      ...(body.lateFee !== undefined ? { lateFee: parseFloat(body.lateFee) } : {}),
+      lateFee,
       ...(body.notes !== undefined ? { notes: body.notes } : {}),
       status, receiptNumber,
     },
     include: { tenant: { include: { property: true } } },
   });
-  if (status === "paid" && receiptNumber && payment.status !== "paid") void sendReceiptEmail(id);
+  if (receiptNumber && !payment.receiptNumber) void sendReceiptEmail(id);
   return NextResponse.json(updated);
 }
 

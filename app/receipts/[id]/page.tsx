@@ -4,9 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
 import { ArrowLeft, Printer, Building2, Mail } from "lucide-react";
-import { formatCurrency, formatDate, getMonthName } from "@/lib/utils";
+import { formatCurrency, formatDate, getMonthName, paidAmountOf, balanceOf } from "@/lib/utils";
 
-interface PaymentDetail { id: string; amount: number; lateFee: number; paidDate: string; dueDate: string; paymentMethod: string | null; receiptNumber: string; month: string; year: number; notes: string | null; tenant: { name: string; email: string | null; phone: string | null; unitNumber: string | null; property: { name: string; address: string } }; landlord: { name: string; businessName: string | null; email: string; phone: string | null } }
+interface PaymentDetail { id: string; amount: number; amountPaid: number; lateFee: number; status: string; paidDate: string; dueDate: string; paymentMethod: string | null; receiptNumber: string; month: string; year: number; notes: string | null; tenant: { name: string; email: string | null; phone: string | null; unitNumber: string | null; property: { name: string; address: string } }; landlord: { name: string; businessName: string | null; email: string; phone: string | null } }
 
 export default function ReceiptPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,7 +23,8 @@ export default function ReceiptPage() {
   if (loading) return <DashboardLayout><div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" /></div></DashboardLayout>;
   if (!payment || !payment.receiptNumber) return <DashboardLayout><p className="text-slate-500">No receipt found.</p></DashboardLayout>;
 
-  const total = payment.amount + payment.lateFee;
+  const total = paidAmountOf(payment);
+  const balance = balanceOf(payment);
 
   return (
     <DashboardLayout>
@@ -90,9 +91,10 @@ export default function ReceiptPage() {
               </div>
             </div>
             <div className="mb-6">
-              <div className="flex justify-between py-3 border-b border-slate-100"><span className="text-sm text-slate-600">Monthly rent</span><span className="text-sm font-medium text-slate-900">{formatCurrency(payment.amount)}</span></div>
+              <div className="flex justify-between py-3 border-b border-slate-100"><span className="text-sm text-slate-600">Rent due</span><span className="text-sm font-medium text-slate-900">{formatCurrency(payment.amount)}</span></div>
               {payment.lateFee > 0 && <div className="flex justify-between py-3 border-b border-slate-100"><span className="text-sm text-slate-600">Late fee</span><span className="text-sm font-medium text-red-600">{formatCurrency(payment.lateFee)}</span></div>}
               <div className="flex justify-between py-4 mt-1"><span className="font-bold text-slate-900">Total paid</span><span className="font-bold text-xl text-blue-600">{formatCurrency(total)}</span></div>
+              {balance > 0 && <div className="flex justify-between py-3 border-t border-slate-100"><span className="text-sm font-medium text-orange-700">Balance still due</span><span className="text-sm font-bold text-orange-700">{formatCurrency(balance)}</span></div>}
             </div>
             {payment.notes && <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-3 mb-6"><p className="text-xs text-yellow-700 font-medium mb-0.5">Notes</p><p className="text-sm text-yellow-800">{payment.notes}</p></div>}
             <div className="border-t border-slate-100 pt-5 flex flex-wrap items-center justify-between gap-3">

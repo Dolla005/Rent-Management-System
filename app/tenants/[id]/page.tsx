@@ -5,9 +5,9 @@ import DashboardLayout from "@/components/DashboardLayout";
 import Select from "@/components/Select";
 import Link from "next/link";
 import { ArrowLeft, Phone, Mail, Building2, Calendar, CreditCard, Plus, Receipt, Pencil, Check, X, Smartphone, Loader2, CheckCircle2, XCircle, Banknote, Copy } from "lucide-react";
-import { formatCurrency, formatDate, getStatusColor, getMonthName } from "@/lib/utils";
+import { formatCurrency, formatDate, getStatusColor, getMonthName, paidAmountOf, balanceOf } from "@/lib/utils";
 
-interface Payment { id: string; amount: number; lateFee: number; dueDate: string; paidDate: string | null; status: string; paymentMethod: string | null; receiptNumber: string | null; month: string; year: number }
+interface Payment { id: string; amount: number; amountPaid: number; lateFee: number; dueDate: string; paidDate: string | null; status: string; paymentMethod: string | null; receiptNumber: string | null; month: string; year: number }
 interface Tenant { id: string; name: string; email: string | null; phone: string | null; unitNumber: string | null; monthlyRent: number; leaseStart: string; leaseEnd: string | null; dueDay: number; status: string; notes: string | null; property: { id: string; name: string; address: string }; payments: Payment[] }
 
 type StkState = "idle" | "sending" | "waiting" | "success" | "failed";
@@ -43,7 +43,7 @@ export default function TenantDetailPage() {
       const data = await res.json();
       if (data.status === "paid") {
         setStkState("success");
-        setStkMessage(`Payment of ${formatCurrency(data.amount + data.lateFee)} confirmed via M-Pesa!`);
+        setStkMessage(`Payment of ${formatCurrency(data.amountPaid > 0 ? data.amountPaid : data.amount + data.lateFee)} confirmed via M-Pesa!`);
         clearInterval(interval);
         fetchTenant(); // refresh payment history
       }
@@ -106,8 +106,8 @@ export default function TenantDetailPage() {
   if (loading) return <DashboardLayout><div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" /></div></DashboardLayout>;
   if (!tenant) return null;
 
-  const totalPaid = tenant.payments.filter(p => p.status === "paid").reduce((s, p) => s + p.amount + p.lateFee, 0);
-  const totalOwed = tenant.payments.filter(p => p.status !== "paid").reduce((s, p) => s + p.amount + p.lateFee, 0);
+  const totalPaid = tenant.payments.reduce((s, p) => s + paidAmountOf(p), 0);
+  const totalOwed = tenant.payments.reduce((s, p) => s + balanceOf(p), 0);
 
   return (
     <DashboardLayout>
@@ -269,7 +269,7 @@ export default function TenantDetailPage() {
                       <p className="text-xs text-slate-500 mt-0.5">Due {formatDate(p.dueDate)}{p.paidDate ? ` · Paid ${formatDate(p.paidDate)}` : ""}{p.paymentMethod ? ` · ${p.paymentMethod}` : ""}</p>
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap flex-shrink-0">
-                      <div className="text-right"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount)}</p>{p.lateFee > 0 && <p className="text-xs text-red-500">+{formatCurrency(p.lateFee)} late fee</p>}</div>
+                      <div className="text-right"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount)}</p>{p.lateFee > 0 && <p className="text-xs text-red-500">+{formatCurrency(p.lateFee)} late fee</p>}{paidAmountOf(p) > 0 && p.status !== "paid" && <p className="text-xs text-orange-600">{formatCurrency(paidAmountOf(p))} paid · {formatCurrency(balanceOf(p))} left</p>}</div>
                       <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${getStatusColor(p.status)}`}>{p.status}</span>
                       {p.receiptNumber && <Link href={`/receipts/${p.id}`} title="View receipt"><Receipt className="w-4 h-4 text-slate-400 hover:text-blue-600 transition-colors" /></Link>}
                     </div>

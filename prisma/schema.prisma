@@ -66,6 +66,7 @@ model Tenant {
 model Payment {
   id            String    @id @default(cuid())
   amount        Float
+  amountPaid    Float     @default(0)
   dueDate       DateTime
   paidDate      DateTime?
   status        String    @default("pending")

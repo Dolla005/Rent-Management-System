@@ -2,15 +2,15 @@
 export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { formatCurrency, formatDate, getStatusColor, getMonthName } from "@/lib/utils";
+import { formatCurrency, formatDate, getStatusColor, getMonthName, paidAmountOf, balanceOf } from "@/lib/utils";
 import { Building2, Users, TrendingUp, AlertTriangle, CheckCircle, Clock, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 interface DashboardData {
   totalProperties: number; totalTenants: number; totalCollectedThisMonth: number;
   totalOutstanding: number; paidCount: number; unpaidCount: number;
-  overduePayments: Array<{ id: string; amount: number; lateFee: number; dueDate: string; tenant: { name: string; unitNumber: string | null; property: { name: string } } }>;
-  recentPayments: Array<{ id: string; amount: number; paidDate: string; tenant: { name: string; property: { name: string } } }>;
+  overduePayments: Array<{ id: string; amount: number; amountPaid: number; lateFee: number; status: string; dueDate: string; tenant: { name: string; unitNumber: string | null; property: { name: string } } }>;
+  recentPayments: Array<{ id: string; amount: number; amountPaid: number; lateFee: number; paidDate: string; status: string; tenant: { name: string; property: { name: string } } }>;
   currentMonth: string; currentYear: number;
 }
 
@@ -61,7 +61,7 @@ export default function DashboardPage() {
             <div className="space-y-3">{data.recentPayments.map(p => (
               <div key={p.id} className="flex items-center justify-between gap-3">
                 <div className="min-w-0"><p className="text-sm font-medium text-slate-900 truncate">{p.tenant.name}</p><p className="text-xs text-slate-500 truncate">{p.tenant.property.name}</p></div>
-                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-green-700">{formatCurrency(p.amount)}</p><p className="text-xs text-slate-500">{formatDate(p.paidDate)}</p></div>
+                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-green-700">{formatCurrency(paidAmountOf(p))}</p><p className="text-xs text-slate-500">{formatDate(p.paidDate)}</p></div>
               </div>
             ))}</div>
           )}
@@ -73,7 +73,7 @@ export default function DashboardPage() {
                       <div className="space-y-3">{data.overduePayments.map(p => (
               <div key={p.id} className="flex items-center justify-between gap-3 py-2 border-b border-red-50 last:border-0">
                 <div className="min-w-0"><p className="text-sm font-medium text-slate-900 truncate">{p.tenant.name}</p><p className="text-xs text-slate-500 truncate">{p.tenant.property.name}{p.tenant.unitNumber ? ` · Unit ${p.tenant.unitNumber}` : ""}</p></div>
-                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-red-700">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-red-400">Due {formatDate(p.dueDate)}</p></div>
+                <div className="text-right flex-shrink-0"><p className="text-sm font-semibold text-red-700">{formatCurrency(balanceOf(p))}</p><p className="text-xs text-red-400">{paidAmountOf(p) > 0 ? `${formatCurrency(paidAmountOf(p))} paid · ` : ""}Due {formatDate(p.dueDate)}</p></div>
             </div>
           ))}</div>
         </div>

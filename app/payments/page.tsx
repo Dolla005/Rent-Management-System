@@ -4,9 +4,9 @@ import DashboardLayout from "@/components/DashboardLayout";
 import Select from "@/components/Select";
 import Link from "next/link";
 import { CreditCard, Plus, Receipt, Filter } from "lucide-react";
-import { formatCurrency, formatDate, getStatusColor, getMonthName } from "@/lib/utils";
+import { formatCurrency, formatDate, getStatusColor, getMonthName, paidAmountOf, balanceOf } from "@/lib/utils";
 
-interface Payment { id: string; amount: number; lateFee: number; dueDate: string; paidDate: string | null; status: string; paymentMethod: string | null; receiptNumber: string | null; month: string; year: number; tenant: { id: string; name: string; unitNumber: string | null; property: { id: string; name: string } } }
+interface Payment { id: string; amount: number; amountPaid: number; lateFee: number; dueDate: string; paidDate: string | null; status: string; paymentMethod: string | null; receiptNumber: string | null; month: string; year: number; tenant: { id: string; name: string; unitNumber: string | null; property: { id: string; name: string } } }
 
 const MONTHS = [{ value: "", label: "All months" }, ...Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: getMonthName(String(i + 1)) }))];
 
@@ -24,7 +24,8 @@ export default function PaymentsPage() {
     fetch(`/api/payments?${params}`).then(r => r.json()).then(d => { setPayments(Array.isArray(d) ? d : []); setLoading(false); });
   }, [filters]);
 
-  const totalAmount = payments.filter(p => p.status === "paid").reduce((s, p) => s + p.amount + p.lateFee, 0);
+  const totalAmount = payments.reduce((s, p) => s + paidAmountOf(p), 0);
+  const isPartial = (p: Payment) => paidAmountOf(p) > 0 && p.status !== "paid";
 
   return (
     <DashboardLayout>
@@ -57,7 +58,7 @@ export default function PaymentsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-                    <div className="text-right"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-slate-500">{p.paidDate ? `Paid ${formatDate(p.paidDate)}` : `Due ${formatDate(p.dueDate)}`}</p></div>
+                    <div className="text-right"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-slate-500">{isPartial(p) ? `${formatCurrency(paidAmountOf(p))} paid · ${formatCurrency(balanceOf(p))} left` : p.paidDate ? `Paid ${formatDate(p.paidDate)}` : `Due ${formatDate(p.dueDate)}`}</p></div>
                     <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${getStatusColor(p.status)}`}>{p.status}</span>
                     {p.receiptNumber && <Link href={`/receipts/${p.id}`} aria-label="View receipt"><Receipt className="w-4 h-4 text-slate-400 hover:text-blue-600 transition-colors" /></Link>}
                   </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getTransactionStatus } from "@/lib/pesapal";
-import { generateReceiptNumber } from "@/lib/utils";
+import { generateReceiptNumber, computePaymentStatus, paidAmountOf } from "@/lib/utils";
 import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 export async function GET(req: NextRequest) {
@@ -31,12 +31,14 @@ export async function GET(req: NextRequest) {
     const status = await getTransactionStatus(orderTrackingId);
 
     if (status.status_code === 1 && status.payment_status_description === "Completed") {
+      const totalDue = payment.amount + payment.lateFee;
+      const amountPaid = paidAmountOf(payment) + (status.amount || totalDue);
       await prisma.payment.update({
         where: { id: paymentId },
         data: {
-          status: "paid",
+          status: computePaymentStatus(payment.dueDate, totalDue, amountPaid),
+          amountPaid,
           paidDate: new Date(),
-          amount: status.amount || payment.amount,
           paymentMethod: status.payment_method || "Pesapal",
           receiptNumber: payment.receiptNumber || generateReceiptNumber(),
           externalId: orderTrackingId,

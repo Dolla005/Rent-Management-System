@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateReceiptNumber } from "@/lib/utils";
+import { generateReceiptNumber, computePaymentStatus, paidAmountOf } from "@/lib/utils";
 import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 interface MpesaCallbackItem {
@@ -66,14 +66,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const receiptNumber = generateReceiptNumber();
+      const receiptNumber = payment.receiptNumber || generateReceiptNumber();
+      const totalDue = payment.amount + payment.lateFee;
+      const amountPaid = paidAmountOf(payment) + (amount || totalDue);
+      const status = computePaymentStatus(payment.dueDate, totalDue, amountPaid);
 
       await prisma.payment.update({
         where: { id: payment.id },
         data: {
-          status: "paid",
+          status,
           paidDate,
-          amount: amount || payment.amount,
+          amountPaid,
           paymentMethod: "M-Pesa",
           receiptNumber,
           notes: `M-Pesa receipt: ${mpesaReceiptNumber}. Phone: ${phoneNumber}. Auto-confirmed via STK Push.`,

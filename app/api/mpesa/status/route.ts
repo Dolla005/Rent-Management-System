@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
       paidDate: true,
       receiptNumber: true,
       amount: true,
+      amountPaid: true,
       lateFee: true,
       notes: true,
     },

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { generateReceiptNumber } from "@/lib/utils";
+import { generateReceiptNumber, computePaymentStatus, paidAmountOf } from "@/lib/utils";
 import { ensureCurrentMonthPayments } from "@/lib/ensure-payments";
 import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
@@ -39,26 +39,45 @@ export async function POST(req: NextRequest) {
     const monthStr = month.toString();
     const yearInt = parseInt(year);
     const due = new Date(dueDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    due.setHours(0, 0, 0, 0);
-    const status = paidDate ? "paid" : due < today ? "overdue" : "pending";
-    const receiptNumber = paidDate ? generateReceiptNumber() : null;
+    const inputAmount = parseFloat(amount);
+    const inputLateFee = lateFee !== undefined && lateFee !== "" ? parseFloat(lateFee) : 0;
 
     // If a payment already exists for this tenant+month+year, update it instead of creating a duplicate
     const existing = await prisma.payment.findFirst({
       where: { tenantId, landlordId: userId, month: monthStr, year: yearInt },
     });
 
+    let dueAmount: number;
+    let amountPaid: number;
+    let lateFeeValue: number;
+    let status: string;
+
+    if (paidDate) {
+      // The entered amount is the money received now. The rent due stays the full rent for the month.
+      dueAmount = existing ? existing.amount : tenant.monthlyRent;
+      amountPaid = (existing ? paidAmountOf(existing) : 0) + inputAmount;
+      lateFeeValue = Math.max(existing?.lateFee ?? 0, inputLateFee);
+      status = computePaymentStatus(due, dueAmount + lateFeeValue, amountPaid);
+    } else {
+      // Not paid: the entered amount is the rent due for the month.
+      dueAmount = inputAmount;
+      amountPaid = existing ? paidAmountOf(existing) : 0;
+      lateFeeValue = inputLateFee;
+      status = computePaymentStatus(due, dueAmount + lateFeeValue, amountPaid);
+    }
+
+    const receiptNumber = amountPaid > 0 ? existing?.receiptNumber ?? generateReceiptNumber() : existing?.receiptNumber ?? null;
+
     const paymentData = {
-      amount: parseFloat(amount),
+      amount: dueAmount,
+      amountPaid,
       dueDate: new Date(dueDate),
       paidDate: paidDate ? new Date(paidDate) : null,
-      paymentMethod: paymentMethod || null,
-      lateFee: lateFee ? parseFloat(lateFee) : 0,
+      paymentMethod: amountPaid > 0 ? paymentMethod || existing?.paymentMethod || null : paymentMethod || null,
+      lateFee: lateFeeValue,
       status,
-      receiptNumber: paidDate ? receiptNumber : existing?.receiptNumber ?? null,
-      notes: notes || null,
+      receiptNumber,
+      notes: notes || existing?.notes || null,
       month: monthStr,
       year: yearInt,
     };
@@ -77,7 +96,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (status === "paid" && payment.receiptNumber && !existing?.paidDate) void sendReceiptEmail(payment.id);
+    // Email the receipt when a new receipt was created for money received.
+    if (receiptNumber && !existing?.receiptNumber) void sendReceiptEmail(payment.id);
     return NextResponse.json(payment, { status: existing ? 200 : 201 });
   } catch {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });

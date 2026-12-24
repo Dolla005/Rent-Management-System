@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateReceiptNumber } from "@/lib/utils";
+import { generateReceiptNumber, computePaymentStatus, paidAmountOf, balanceOf } from "@/lib/utils";
 import { sendReceiptEmail } from "@/lib/send-receipt-email";
 
 /** C2B Pay Bill confirmation - called by Safaricom when tenant pays via Pay Bill (no prompts) */
@@ -58,37 +58,28 @@ export async function POST(req: NextRequest) {
     const month = now.getMonth() + 1;
     const year = now.getFullYear();
 
-    let payment = await prisma.payment.findFirst({
+    // Oldest unpaid record with a remaining balance
+    const unpaid = await prisma.payment.findMany({
       where: {
         tenantId,
-        status: "pending",
+        status: { in: ["pending", "overdue"] },
         landlordId: tenant.landlordId,
       },
       orderBy: { dueDate: "asc" },
     });
-
-    // Prefer payment matching amount
-    if (!payment || Math.abs(payment.amount - amount) > 1) {
-      payment = await prisma.payment.findFirst({
-        where: {
-          tenantId,
-          status: "pending",
-          landlordId: tenant.landlordId,
-          amount: { gte: amount - 1, lte: amount + 1 },
-        },
-        orderBy: { dueDate: "asc" },
-      });
-    }
+    let payment = unpaid.find(p => balanceOf(p) > 0) || null;
 
     if (!payment) {
       const dueDate = new Date(year, month - 1, tenant.dueDay);
+      const totalDue = tenant.monthlyRent;
       payment = await prisma.payment.create({
         data: {
           tenantId,
           landlordId: tenant.landlordId,
-          amount,
+          amount: totalDue,
+          amountPaid: amount,
           dueDate,
-          status: "paid",
+          status: computePaymentStatus(dueDate, totalDue, amount),
           paidDate,
           paymentMethod: "M-Pesa",
           receiptNumber: generateReceiptNumber(),
@@ -99,12 +90,14 @@ export async function POST(req: NextRequest) {
         },
       });
     } else {
+      const totalDue = payment.amount + payment.lateFee;
+      const amountPaid = paidAmountOf(payment) + amount;
       await prisma.payment.update({
         where: { id: payment.id },
         data: {
-          status: "paid",
+          status: computePaymentStatus(payment.dueDate, totalDue, amountPaid),
+          amountPaid,
           paidDate,
-          amount: Math.abs(payment.amount - amount) < 1 ? payment.amount : amount,
           paymentMethod: "M-Pesa",
           receiptNumber: payment.receiptNumber || generateReceiptNumber(),
           externalId: TransID,

@@ -3,16 +3,16 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
 import { FileText } from "lucide-react";
-import { formatCurrency, formatDate, getMonthName } from "@/lib/utils";
+import { formatCurrency, formatDate, getMonthName, paidAmountOf } from "@/lib/utils";
 
-interface Payment { id: string; amount: number; lateFee: number; paidDate: string; receiptNumber: string; paymentMethod: string | null; month: string; year: number; tenant: { name: string; unitNumber: string | null; property: { name: string } } }
+interface Payment { id: string; amount: number; amountPaid: number; lateFee: number; status: string; paidDate: string; receiptNumber: string; paymentMethod: string | null; month: string; year: number; tenant: { name: string; unitNumber: string | null; property: { name: string } } }
 
 export default function ReceiptsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/payments?status=paid").then(r => r.json()).then(d => { setPayments(Array.isArray(d) ? d.filter((p: Payment) => p.receiptNumber) : []); setLoading(false); });
+    fetch("/api/payments").then(r => r.json()).then(d => { setPayments(Array.isArray(d) ? d.filter((p: Payment) => p.receiptNumber) : []); setLoading(false); });
   }, []);
 
   return (
@@ -31,7 +31,7 @@ export default function ReceiptsPage() {
                     <div className="min-w-0"><p className="font-medium text-slate-900 text-sm truncate">{p.receiptNumber}</p><p className="text-xs text-slate-500 truncate">{p.tenant.name} · {p.tenant.property.name}{p.tenant.unitNumber ? ` Unit ${p.tenant.unitNumber}` : ""}</p></div>
                   </div>
                   <div className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
-                    <div className="text-right hidden sm:block"><p className="text-sm font-semibold text-slate-900">{formatCurrency(p.amount + p.lateFee)}</p><p className="text-xs text-slate-500">{getMonthName(p.month)} {p.year}</p></div>
+                    <div className="text-right hidden sm:block"><p className="text-sm font-semibold text-slate-900">{formatCurrency(paidAmountOf(p))}</p><p className="text-xs text-slate-500">{getMonthName(p.month)} {p.year}{p.status !== "paid" ? " · partial" : ""}</p></div>
                     <div className="text-right hidden sm:block"><p className="text-xs text-slate-500">{formatDate(p.paidDate)}</p><p className="text-xs text-slate-400 capitalize">{p.paymentMethod || "—"}</p></div>
                     <span className="text-xs text-blue-600 font-medium whitespace-nowrap">View →</span>
                   </div>

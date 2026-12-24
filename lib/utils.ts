@@ -23,6 +23,29 @@ export function calculateLateFee(
   return 0;
 }
 
+type PaymentAmounts = { amount: number; lateFee: number; amountPaid?: number | null; status: string };
+
+/** Money received so far. Old paid records have amountPaid = 0, so treat the full amount as paid. */
+export function paidAmountOf(p: PaymentAmounts): number {
+  if (p.amountPaid && p.amountPaid > 0) return p.amountPaid;
+  return p.status === "paid" ? p.amount + p.lateFee : 0;
+}
+
+/** Money still owed on a payment record. */
+export function balanceOf(p: PaymentAmounts): number {
+  return Math.max(0, p.amount + p.lateFee - paidAmountOf(p));
+}
+
+/** Status from the total due and the total paid. Any unpaid balance stays pending or overdue. */
+export function computePaymentStatus(dueDate: Date, totalDue: number, totalPaid: number): "paid" | "overdue" | "pending" {
+  if (totalPaid >= totalDue - 0.01) return "paid";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(dueDate);
+  due.setHours(0, 0, 0, 0);
+  return due < today ? "overdue" : "pending";
+}
+
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-KE", {
     style: "currency", currency: "KES", minimumFractionDigits: 0,
