@@ -4,8 +4,27 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { describeDatabaseError } from "@/lib/db-url";
 
+const isHttps = (process.env.NEXTAUTH_URL || "").startsWith("https://");
+// SameSite=None + Secure lets the session cookie work when the app runs inside an iframe (for example a preview panel).
+const cookieSameSite = isHttps ? "none" : "lax";
+const sessionCookieName = isHttps ? "__Secure-next-auth.session-token" : "next-auth.session-token";
+
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
+  cookies: {
+    sessionToken: {
+      name: sessionCookieName,
+      options: { httpOnly: true, sameSite: cookieSameSite, path: "/", secure: isHttps },
+    },
+    callbackUrl: {
+      name: isHttps ? "__Secure-next-auth.callback-url" : "next-auth.callback-url",
+      options: { sameSite: cookieSameSite, path: "/", secure: isHttps },
+    },
+    csrfToken: {
+      name: isHttps ? "__Host-next-auth.csrf-token" : "next-auth.csrf-token",
+      options: { httpOnly: true, sameSite: cookieSameSite, path: "/", secure: isHttps },
+    },
+  },
   providers: [
     CredentialsProvider({
       name: "credentials",
