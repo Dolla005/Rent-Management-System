@@ -14,11 +14,16 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
-        const user = await prisma.user.findUnique({ where: { email: credentials.email.trim().toLowerCase() } });
-        if (!user) return null;
-        const isValid = await bcrypt.compare(credentials.password, user.password);
-        if (!isValid) return null;
-        return { id: user.id, name: user.name, email: user.email, businessName: user.businessName };
+        try {
+          const user = await prisma.user.findUnique({ where: { email: credentials.email.trim().toLowerCase() } });
+          if (!user) return null;
+          const isValid = await bcrypt.compare(credentials.password, user.password);
+          if (!isValid) return null;
+          return { id: user.id, name: user.name, email: user.email, businessName: user.businessName };
+        } catch (error) {
+          console.error("[auth] sign-in failed:", error);
+          return null;
+        }
       },
     }),
   ],
